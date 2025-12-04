@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LuxCasa – Gestão Doméstica</title>
+    <meta name="description" content="Sistema de gestão doméstica elegante e moderno">
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Supabase JS CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind Config -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        dark: {
+                            900: '#0a0a0a',
+                            800: '#121212',
+                            700: '#1E1E1E',
+                            600: '#2a2a2a',
+                            500: '#3a3a3a'
+                        },
+                        gold: {
+                            DEFAULT: '#FFD700',
+                            light: '#FFE55C',
+                            dark: '#B8960F'
+                        }
+                    },
+                    fontFamily: {
+                        display: ['Playfair Display', 'serif'],
+                        body: ['Inter', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0a0a0a;
+        }
+        
+        .font-display {
+            font-family: 'Playfair Display', serif;
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1E1E1E;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #FFD700;
+            border-radius: 3px;
+        }
+        
+        /* Animations */
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(255, 215, 0, 0.1);
+        }
+        
+        .btn-gold {
+            background: linear-gradient(135deg, #FFD700 0%, #B8960F 100%);
+            transition: all 0.3s ease;
+        }
+        .btn-gold:hover {
+            background: linear-gradient(135deg, #FFE55C 0%, #FFD700 100%);
+            transform: scale(1.02);
+        }
+        
+        .input-dark {
+            background-color: #1E1E1E;
+            border: 1px solid #3a3a3a;
+            color: #e5e5e5;
+            transition: all 0.3s ease;
+        }
+        .input-dark:focus {
+            border-color: #FFD700;
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(255, 215, 0, 0.2);
+        }
+        
+        .tab-active {
+            color: #FFD700;
+            border-bottom: 2px solid #FFD700;
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .loading-spinner {
+            border: 3px solid #1E1E1E;
+            border-top: 3px solid #FFD700;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-dark-900 text-gray-300">
+    
+    <!-- ==================== TELA DE LOGIN ==================== -->
+    <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4">
+        <div class="w-full max-w-md">
+            <!-- Logo -->
+            <div class="text-center mb-8">
+                <h1 class="font-display text-4xl font-bold text-gold mb-2">LuxCasa</h1>
+                <p class="text-gray-500">Gestão Doméstica Elegante</p>
+            </div>
+            
+            <!-- Card de Login -->
+            <div class="bg-dark-700 rounded-2xl p-8 shadow-xl">
+                <div id="auth-tabs" class="flex mb-6 border-b border-dark-500">
+                    <button onclick="showAuthTab('login')" id="tab-login" class="flex-1 pb-3 text-center tab-active">Entrar</button>
+                    <button onclick="showAuthTab('register')" id="tab-register" class="flex-1 pb-3 text-center text-gray-500 hover:text-gray-300">Cadastrar</button>
+                </div>
+                
+                <!-- Form Login -->
+                <form id="login-form" onsubmit="handleLogin(event)">
+                    <div class="mb-4">
+                        <label class="block text-sm text-gray-400 mb-2">E-mail</label>
+                        <input type="email" id="login-email" required
+                            class="w-full px-4 py-3 rounded-lg input-dark"
+                            placeholder="seu@email.com">
+                    </div>
+                    <div class="mb-6">
+                        <label class="block text-sm text-gray-400 mb-2">Senha</label>
+                        <input type="password" id="login-password" required
+                            class="w-full px-4 py-3 rounded-lg input-dark"
+                            placeholder="••••••••">
+                    </div>
+                    <button type="submit" class="w-full py-3 rounded-lg btn-gold text-dark-900 font-semibold">
+                        Entrar
+                    </button>
+                </form>
+                
+                <!-- Form Cadastro -->
+                <form id="register-form" class="hidden" onsubmit="handleRegister(event)">
+                    <div class="mb-4">
+                        <label class="block text-sm text-gray-400 mb-2">E-mail</label>
+                        <input type="email" id="register-email" required
+                            class="w-full px-4 py-3 rounded-lg input-dark"
+                            placeholder="seu@email.com">
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-sm text-gray-400 mb-2">Senha</label>
+                        <input type="password" id="register-password" required minlength="6"
+                            class="w-full px-4 py-3 rounded-lg input-dark"
+                            placeholder="Mínimo 6 caracteres">
+                    </div>
+                    <div class="mb-6">
+                        <label class="block text-sm text-gray-400 mb-2">Confirmar Senha</label>
+                        <input type="password" id="register-confirm" required
+                            class="w-full px-4 py-3 rounded-lg input-dark"
+                            placeholder="••••••••">
+                    </div>
+                    <button type="submit" class="w-full py-3 rounded-lg btn-gold text-dark-900 font-semibold">
+                        Criar Conta
+                    </button>
+                </form>
+                
+                <!-- Mensagem de erro -->
+                <p id="auth-error" class="mt-4 text-red-400 text-sm text-center hidden"></p>
+            </div>
+            
+            <!-- Configuração Supabase -->
+            <div class="mt-6 p-4 bg-dark-700 rounded-lg">
+                <p class="text-xs text-gray-500 mb-2">⚙️ Configure suas credenciais Supabase:</p>
+                <input type="text" id="supabase-url" 
+                    class="w-full px-3 py-2 rounded input-dark text-xs mb-2"
+                    placeholder="SUPABASE_URL">
+                <input type="text" id="supabase-key" 
+                    class="w-full px-3 py-2 rounded input-dark text-xs mb-2"
+                    placeholder="SUPABASE_ANON_KEY">
+                <button onclick="saveSupabaseConfig()" class="w-full py-2 rounded bg-dark-500 text-gray-300 text-xs hover:bg-dark-600">
+                    Salvar Configuração
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- ==================== APP PRINCIPAL ==================== -->
+    <div id="app-screen" class="hidden">
+        <!-- Header/Navbar -->
+        <header class="bg-dark-800 border-b border-dark-600 sticky top-0 z-50">
+            <div class="max-w-6xl mx-auto px-4">
+                <div class="flex items-center justify-between h-16">
+                    <!-- Logo -->
+                    <h1 class="font-display text-2xl font-bold text-gold">LuxCasa</h1>
+                    
+                    <!-- Navigation Tabs -->
+                    <nav class="hidden md:flex space-x-1">
+                        <button onclick="showSection('dashboard')" data-tab="dashboard"
+                            class="nav-tab px-4 py-2 rounded-lg text-gray-400 hover:text-gold hover:bg-dark-700 transition-all">
+                            Dashboard
+                        </button>
+                        <button onclick="showSection('objetivos')" data-tab="objetivos"
+                            class="nav-tab px-4 py-2 rounded-lg text-gray-400 hover:text-gold hover:bg-dark-700 transition-all">
+                            Objetivos
+                        </button>
+                        <button onclick="showSection('compras')" data-tab="compras"
+                            class="nav-tab px-4 py-2 rounded-lg text-gray-400 hover:text-gold hover:bg-dark-700 transition-all">
+                            Lista de Compras
+                        </button>
+                        <button onclick="showSection('assinaturas')" data-tab="assinaturas"
+                            class="nav-tab px-4 py-2 rounded-lg text-gray-400 hover:text-gold hover:bg-dark-700 transition-all">
+                            Assinaturas
+                        </button>
+                    </nav>
+                    
+                    <!-- User Menu -->
+                    <div class="flex items-center gap-4">
+                        <span id="user-email" class="text-sm text-gray-500 hidden md:block"></span>
+                        <button onclick="handleLogout()" class="px-4 py-2 rounded-lg bg-dark-700 text-gray-400 hover:text-red-400 hover:bg-dark-600 transition-all">
+                            Sair
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Mobile Navigation -->
+                <nav class="md:hidden flex overflow-x-auto pb-2 gap-1">
+                    <button onclick="showSection('dashboard')" data-tab="dashboard"
+                        class="nav-tab px-3 py-1.5 rounded-lg text-sm text-gray-400 whitespace-nowrap">
+                        Dashboard
+                    </button>
+                    <button onclick="showSection('objetivos')" data-tab="objetivos"
+                        class="nav-tab px-3 py-1.5 rounded-lg text-sm text-gray-400 whitespace-nowrap">
+                        Objetivos
+                    </button>
+                    <button onclick="showSection('compras')" data-tab="compras"
+                        class="nav-tab px-3 py-1.5 rounded-lg text-sm text-gray-400 whitespace-nowrap">
+                        Compras
+                    </button>
+                    <button onclick="showSection('assinaturas')" data-tab="assinaturas"
+                        class="nav-tab px-3 py-1.5 rounded-lg text-sm text-gray-400 whitespace-nowrap">
+                        Assinaturas
+                    </button>
+                </nav>
+            </div>
+        </header>
+        
+        <!-- Main Content -->
+        <main class="max-w-6xl mx-auto px-4 py-6">
+            
+            <!-- ========== DASHBOARD ========== -->
+            <section id="section-dashboard" class="fade-in">
+                <h2 class="font-display text-3xl font-bold text-white mb-6">Dashboard</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Card Objetivos Próximos -->
+                    <div class="bg-dark-700 rounded-xl p-6 card-hover">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-semibold text-gold">🎯 Objetivos Próximos</h3>
+                            <button onclick="showSection('objetivos')" class="text-xs text-gray-500 hover:text-gold">Ver todos →</button>
+                        </div>
+                        <div id="dashboard-objetivos" class="space-y-3">
+                            <p class="text-gray-500 text-sm">Carregando...</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Card Compras Pendentes -->
+                    <div class="bg-dark-700 rounded-xl p-6 card-hover">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-semibold text-gold">🛒 Compras Pendentes</h3>
+                            <button onclick="showSection('compras')" class="text-xs text-gray-500 hover:text-gold">Ver todos →</button>
+                        </div>
+                        <div id="dashboard-compras" class="space-y-3">
+                            <p class="text-gray-500 text-sm">Carregando...</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Card Assinaturas a Vencer -->
+                    <div class="bg-dark-700 rounded-xl p-6 card-hover">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-semibold text-gold">💳 Assinaturas a Vencer</h3>
+                            <button onclick="showSection('assinaturas')" class="text-xs text-gray-500 hover:text-gold">Ver todos →</button>
+                        </div>
+                        <div id="dashboard-assinaturas" class="space-y-3">
+                            <p class="text-gray-500 text-sm">Carregando...</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Resumo Financeiro -->
+                <div class="mt-6 bg-dark-700 rounded-xl p-6">
+                    <h3 class="font-semibold text-white mb-4">📊 Resumo</h3>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div class="bg-dark-800 rounded-lg p-4 text-center">
+                            <p class="text-2xl font-bold text-gold" id="stat-objetivos">0</p>
+                            <p class="text-xs text-gray-500">Objetivos Pendentes</p>
+                        </div>
+                        <div class="bg-dark-800 rounded-lg p-4 text-center">
+                            <p class="text-2xl font-bold text-gold" id="stat-compras">0</p>
+                            <p class="text-xs text-gray-500">Itens para Comprar</p>
+                        </div>
+                        <div class="bg-dark-800 rounded-lg p-4 text-center">
+                            <p class="text-2xl font-bold text-gold" id="stat-assinaturas">R$ 0</p>
+                            <p class="text-xs text-gray-500">Assinaturas/Mês</p>
+                        </div>
+                        <div class="bg-dark-800 rounded-lg p-4 text-center">
+                            <p class="text-2xl font-bold text-gold" id="stat-investimento">R$ 0</p>
+                            <p class="text-xs text-gray-500">Investimento Planejado</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- ========== OBJETIVOS ========== -->
+            <section id="section-objetivos" class="hidden fade-in">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="font-display text-3xl font-bold text-white">Objetivos da Casa</h2>
+                    <button onclick="openModal('objetivo')" class="btn-gold px-4 py-2 rounded-lg text-dark-900 font-semibold">
+                        + Novo Objetivo
+                    </button>
+                </div>
+                
+                <!-- Filtros -->
+                <div class="flex flex-wrap gap-2 mb-4">
+                    <button onclick="filterObjetivos('todos')" class="filter-btn-obj px-3 py-1 rounded-full text-sm bg-gold text-dark-900">Todos</button>
+                    <button onclick="filterObjetivos('pendente')" class="filter-btn-obj px-3 py-1 rounded-full text-sm bg-dark-600 text-gray-300">Pendentes</button>
+                    <button onclick="filterObjetivos('concluido')" class="filter-btn-obj px-3 py-1 rounded-full text-sm bg-dark-600 text-gray-300">Concluídos</button>
+                </div>
+                
+                <div id="objetivos-list" class="grid gap-4">
+                    <p class="text-gray-500">Carregando objetivos...</p>
+                </div>
+            </section>
+            
+            <!-- ========== LISTA DE COMPRAS ========== -->
+            <section id="section-compras" class="hidden fade-in">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="font-display text-3xl font-bold text-white">Lista de Compras</h2>
+                    <button onclick="openModal('compra')" class="btn-gold px-4 py-2 rounded-lg text-dark-900 font-semibold">
+                        + Adicionar Item
+                    </button>
+                </div>
+                
+                <!-- Filtros -->
+                <div class="flex flex-wrap gap-2 mb-4">
+                    <button onclick="filterCompras('todos')" class="filter-btn-compra px-3 py-1 rounded-full text-sm bg-gold text-dark-900">Todos</button>
+                    <button onclick="filterCompras('alimento')" class="filter-btn-compra px-3 py-1 rounded-full text-sm bg-dark-600 text-gray-300">Alimentos</button>
+                    <button onclick="filterCompras('limpeza')" class="filter-btn-compra px-3 py-1 rounded-full text-sm bg-dark-600 text-gray-300">Limpeza</button>
+                    <button onclick="filterCompras('higiene')" class="filter-btn-compra px-3 py-1 rounded-full text-sm bg-dark-600 text-gray-300">Higiene</button>
+                    <button onclick="filterCompras('outro')" class="filter-btn-compra px-3 py-1 rounded-full text-sm bg-dark-600 text-gray-300">Outros</button>
+                </div>
+                
+                <div id="compras-list" class="grid gap-3">
+                    <p class="text-gray-500">Carregando lista...</p>
+                </div>
+            </section>
+            
+            <!-- ========== ASSINATURAS ========== -->
+            <section id="section-assinaturas" class="hidden fade-in">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="font-display text-3xl font-bold text-white">Assinaturas Mensais</h2>
+                    <button onclick="openModal('assinatura')" class="btn-gold px-4 py-2 rounded-lg text-dark-900 font-semibold">
+                        + Nova Assinatura
+                    </button>
+                </div>
+                
+                <div id="assinaturas-list" class="grid gap-4">
+                    <p class="text-gray-500">Carregando assinaturas...</p>
+                </div>
+                
+                <!-- Total Mensal -->
+                <div class="mt-6 bg-dark-700 rounded-xl p-6">
+                    <div class="flex items-center justify-between">
+                        <span class="text-gray-400">Total Mensal em Assinaturas:</span>
+                        <span class="text-2xl font-bold text-gold" id="total-assinaturas">R$ 0,00</span>
+                    </div>
+                </div>
+            </section>
+            
+        </main>
+    </div>
+    
+    <!-- ==================== MODAIS ==================== -->
+    
+    <!-- Modal Objetivo -->
+    <div id="modal-objetivo" class="fixed inset-0 bg-black/80 flex items-center justify-center p-4 hidden z-50">
+        <div class="bg-dark-700 rounded-2xl p-6 w-full max-w-md fade-in">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="font-display text-xl font-bold text-white" id="modal-objetivo-title">Novo Objetivo</h3>
+                <button onclick="closeModal('objetivo')" class="text-gray-500 hover:text-white">✕</button>
+            </div>
+            <form onsubmit="saveObjetivo(event)">
+                <input type="hidden" id="objetivo-id">
+                <div class="mb-4">
+                    <label class="block text-sm text-gray-400 mb-2">Título *</label>
+                    <input type="text" id="objetivo-titulo" required
+                        class="w-full px-4 py-3 rounded-lg input-dark"
+                        placeholder="Ex: Comprar mesa nova">
+                </div>
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="block text-sm text-gray-400 mb-2">Tipo *</label>
+                        <select id="objetivo-tipo" required class="w-full px-4 py-3 rounded-lg input-dark">
+                            <option value="compra">Compra</option>
+                            <option value="manutencao">Manutenção</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm text-gray-400 mb-2">Valor Estimado</label>
+                        <input type="number" id="objetivo-valor" step="0.01"
+                            class="w-full px-4 py-3 rounded-lg input-dark"
+                            placeholder="R$ 0,00">
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm text-gray-400 mb-2">Data Limite</label>
+                    <input type="date" id="objetivo-data"
+                        class="w-full px-4 py-3 rounded-lg input-dark">
+                </div>
+                <div class="mb-6">
+                    <label class="block text-sm text-gray-400 mb-2">Descrição</label>
+                    <textarea id="objetivo-descricao" rows="3"
+                        class="w-full px-4 py-3 rounded-lg input-dark"
+                        placeholder="Detalhes do objetivo..."></textarea>
+                </div>
+                <div class="flex gap-3">
+                    <button type="button" onclick="closeModal('objetivo')" 
+                        class="flex-1 py-3 rounded-lg bg-dark-600 text-gray-300 hover:bg-dark-500">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="flex-1 py-3 rounded-lg btn-gold text-dark-900 font-semibold">
+                        Salvar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Modal Compra -->
+    <div id="modal-compra" class="fixed inset-0 bg-black/80 flex items-center justify-center p-4 hidden z-50">
+        <div class="bg-dark-700 rounded-2xl p-6 w-full max-w-md fade-in">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="font-display text-xl font-bold text-white" id="modal-compra-title">Adicionar Item</h3>
+                <button onclick="closeModal('compra')" class="text-gray-500 hover:text-white">✕</button>
+            </div>
+            <form onsubmit="saveCompra(event)">
+                <input type="hidden" id="compra-id">
+                <div class="mb-4">
+                    <label class="block text-sm text-gray-400 mb-2">Item *</label>
+                    <input type="text" id="compra-item" required
+                        class="w-full px-4 py-3 rounded-lg input-dark"
+                        placeholder="Ex: Leite">
+                </div>
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="block text-sm text-gray-400 mb-2">Categoria *</label>
+                        <select id="compra-categoria" required class="w-full px-4 py-3 rounded-lg input-dark">
+                            <option value="alimento">Alimento</option>
+                            <option value="limpeza">Limpeza</option>
+                            <option value="higiene">Higiene</option>
+                            <option value="outro">Outro</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm text-gray-400 mb-2">Quantidade</label>
+                        <input type="number" id="compra-quantidade" min="1" value="1"
+                            class="w-full px-4 py-3 rounded-lg input-dark">
+                    </div>
+                </div>
+                <div class="mb-6">
+                    <label class="block text-sm text-gray-400 mb-2">Urgência *</label>
+                    <select id="compra-urgencia" required class="w-full px-4 py-3 rounded-lg input-dark">
+                        <option value="baixa">Baixa</option>
+                        <option value="media">Média</option>
+                        <option value="alta">Alta</option>
+                    </select>
+                </div>
+                <div class="flex gap-3">
+                    <button type="button" onclick="closeModal('compra')" 
+                        class="flex-1 py-3 rounded-lg bg-dark-600 text-gray-300 hover:bg-dark-500">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="flex-1 py-3 rounded-lg btn-gold text-dark-900 font-semibold">
+                        Salvar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Modal Assinatura -->
+    <div id="modal-assinatura" class="fixed inset-0 bg-black/80 flex items-center justify-center p-4 hidden z-50">
+        <div class="bg-dark-700 rounded-2xl p-6 w-full max-w-md fade-in">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="font-display text-xl font-bold text-white" id="modal-assinatura-title">Nova Assinatura</h3>
+                <button onclick="closeModal('assinatura')" class="text-gray-500 hover:text-white">✕</button>
+            </div>
+            <form onsubmit="saveAssinatura(event)">
+                <input type="hidden" id="assinatura-id">
+                <div class="mb-4">
+                    <label class="block text-sm text-gray-400 mb-2">Nome *</label>
+                    <input type="text" id="assinatura-nome" required
+                        class="w-full px-4 py-3 rounded-lg input-dark"
+                        placeholder="Ex: Netflix">
+                </div>
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="block text-sm text-gray-400 mb-2">Valor Mensal *</label>
+                        <input type="number" id="assinatura-valor" step="0.01" required
+                            class="w-full px-4 py-3 rounded-lg input-dark"
+                            placeholder="R$ 0,00">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-gray-400 mb-2">Dia Vencimento *</label>
+                        <input type="number" id="assinatura-dia" min="1" max="31" required
+                            class="w-full px-4 py-3 rounded-lg input-dark"
+                            placeholder="1-31">
+                    </div>
+                </div>
+                <div class="mb-6">
+                    <label class="block text-sm text-gray-400 mb-2">Categoria</label>
+                    <input type="text" id="assinatura-categoria"
+                        class="w-full px-4 py-3 rounded-lg input-dark"
+                        placeholder="Ex: Streaming, Internet...">
+                </div>
+                <div class="flex gap-3">
+                    <button type="button" onclick="closeModal('assinatura')" 
+                        class="flex-1 py-3 rounded-lg bg-dark-600 text-gray-300 hover:bg-dark-500">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="flex-1 py-3 rounded-lg btn-gold text-dark-900 font-semibold">
+                        Salvar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-4 right-4 bg-dark-700 border border-gold/30 rounded-lg px-6 py-3 shadow-lg hidden z-50">
+        <p id="toast-message" class="text-gray-200"></p>
+    </div>
+
+    <!-- ==================== JAVASCRIPT ==================== -->
+    <script>
+        // ============ CONFIGURAÇÃO SUPABASE ============
+        let supabase = null;
+        let currentUser = null;
+        
+        // Inicializa o Supabase com as credenciais salvas
+        function initSupabase() {
+            const url = localStorage.getItem('supabase_url');
+            const key = localStorage.getItem('supabase_key');
+            
+            if (url && key) {
+                document.getElementById('supabase-url').value = url;
+                document.getElementById('supabase-key').value = key;
+                supabase = window.supabase.createClient(url, key);
+                checkSession();
+            }
+        }
+        
+        // Salva configuração do Supabase
+        function saveSupabaseConfig() {
+            const url = document.getElementById('supabase-url').value.trim();
+            const key = document.getElementById('supabase-key').value.trim();
+            
+            if (!url || !key) {
+                showToast('Preencha URL e Key do Supabase', 'error');
+                return;
+            }
+            
+            localStorage.setItem('supabase_url', url);
+            localStorage.setItem('supabase_key', key);
+            supabase = window.supabase.createClient(url, key);
+            showToast('Configuração salva com sucesso!');
+        }
+        
+        // ============ AUTENTICAÇÃO ============
+        
+        // Verifica sessão ativa
+        async function checkSession() {
+            if (!supabase) return;
+            
+            const { data: { session } } = await supabase.auth.getSession();
+            if (session) {
+                currentUser = session.user;
+                showApp();
+            }
+        }
+        
+        // Alterna tabs de login/cadastro
+        function showAuthTab(tab) {
+            const loginForm = document.getElementById('login-form');
+            const registerForm = document.getElementById('register-form');
+            const tabLogin = document.getElementById('tab-login');
+            const tabRegister = document.getElementById('tab-register');
+            
+            if (tab === 'login') {
+                loginForm.classList.remove('hidden');
+                registerForm.classList.add('hidden');
+                tabLogin.classList.add('tab-active');
+                tabLogin.classList.remove('text-gray-500');
+                tabRegister.classList.remove('tab-active');
+                tabRegister.classList.add('text-gray-500');
+            } else {
+                loginForm.classList.add('hidden');
+                registerForm.classList.remove('hidden');
+                tabRegister.classList.add('tab-active');
+                tabRegister.classList.remove('text-gray-500');
+                tabLogin.classList.remove('tab-active');
+                tabLogin.classList.add('text-gray-500');
+            }
+            
+            document.getElementById('auth-error').classList.add('hidden');
+        }
+        
+        // Login
+        async function handleLogin(e) {
+            e.preventDefault();
+            
+            if (!supabase) {
+                showAuthError('Configure o Supabase primeiro');
+                return;
+            }
+            
+            const email = document.getElementById('login-email').value.trim();
+            const password = document.getElementById('login-password').value;
+            
+            // Validação básica
+            if (!email || !password) {
+                showAuthError('Preencha todos os campos');
+                return;
+            }
+            
+            const { data, error } = await supabase.auth.signInWithPassword({
+                email,
+                password
+            });
+            
+            if (error) {
+                showAuthError(error.message);
+                return;
+            }
+            
+            currentUser = data.user;
+            showApp();
+        }
+        
+        // Cadastro
+        async function handleRegister(e) {
+            e.preventDefault();
+            
+            if (!supabase) {
+                showAuthError('Configure o Supabase primeiro');
+                return;
+            }
+            
+            const email = document.getElementById('register-email').value.trim();
+            const password = document.getElementById('register-password').value;
+            const confirm = document.getElementById('register-confirm').value;
+            
+            // Validações
+            if (!email || !password || !confirm) {
+                showAuthError('Preencha todos os campos');
+                return;
+            }
+            
+            if (password.length < 6) {
+                showAuthError('A senha deve ter no mínimo 6 caracteres');
+                return;
+            }
+            
+            if (password !== confirm) {
+                showAuthError('As senhas não coincidem');
+                return;
+            }
+            
+            const { data, error } = await supabase.auth.signUp({
+                email,
+                password,
+                options: {
+                    emailRedirectTo: window.location.origin + '/luxcasa.html'
+                }
+            });
+            
+            if (error) {
+                showAuthError(error.message);
+                return;
+            }
+            
+            if (data.user && !data.session) {
+                showAuthError('Verifique seu e-mail para confirmar o cadastro');
+                return;
+            }
+            
+            currentUser = data.user;
+            showApp();
+        }
+        
+        // Logout
+        async function handleLogout() {
+            if (supabase) {
+                await supabase.auth.signOut();
+            }
+            currentUser = null;
+            document.getElementById('auth-screen').classList.remove('hidden');
+            document.getElementById('app-screen').classList.add('hidden');
+        }
+        
+        // Mostra erro de autenticação
+        function showAuthError(message) {
+            const errorEl = document.getElementById('auth-error');
+            errorEl.textContent = message;
+            errorEl.classList.remove('hidden');
+        }
+        
+        // Mostra o app principal
+        function showApp() {
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('app-screen').classList.remove('hidden');
+            document.getElementById('user-email').textContent = currentUser?.email || '';
+            
+            // Carrega dados
+            showSection('dashboard');
+            loadDashboard();
+        }
+        
+        // ============ NAVEGAÇÃO ============
+        
+        function showSection(section) {
+            // Esconde todas as seções
+            document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+            
+            // Mostra a seção selecionada
+            document.getElementById(`section-${section}`).classList.remove('hidden');
+            
+            // Atualiza tabs ativas
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                if (tab.dataset.tab === section) {
+                    tab.classList.add('bg-dark-700', 'text-gold');
+                    tab.classList.remove('text-gray-400');
+                } else {
+                    tab.classList.remove('bg-dark-700', 'text-gold');
+                    tab.classList.add('text-gray-400');
+                }
+            });
+            
+            // Carrega dados da seção
+            if (section === 'dashboard') loadDashboard();
+            else if (section === 'objetivos') loadObjetivos();
+            else if (section === 'compras') loadCompras();
+            else if (section === 'assinaturas') loadAssinaturas();
+        }
+        
+        // ============ DASHBOARD ============
+        
+        async function loadDashboard() {
+            if (!supabase || !currentUser) return;
+            
+            // Carrega objetivos próximos (5 mais urgentes)
+            const { data: objetivos } = await supabase
+                .from('objetivos')
+                .select('*')
+                .eq('user_id', currentUser.id)
+                .eq('status', 'pendente')
+                .order('data_limite', { ascending: true })
+                .limit(5);
+            
+            const objContainer = document.getElementById('dashboard-objetivos');
+            if (objetivos && objetivos.length > 0) {
+                objContainer.innerHTML = objetivos.map(obj => `
+                    <div class="flex items-center justify-between p-2 bg-dark-800 rounded-lg">
+                        <span class="text-sm truncate">${escapeHtml(obj.titulo)}</span>
+                        <span class="text-xs text-gray-500">${obj.data_limite ? formatDate(obj.data_limite) : 'Sem prazo'}</span>
+                    </div>
+                `).join('');
+            } else {
+                objContainer.innerHTML = '<p class="text-gray-500 text-sm">Nenhum objetivo pendente</p>';
+            }
+            
+            // Carrega compras pendentes (ordenadas por urgência)
+            const { data: compras } = await supabase
+                .from('compras')
+                .select('*')
+                .eq('user_id', currentUser.id)
+                .eq('comprado', false)
+                .order('urgencia', { ascending: false })
+                .limit(5);
+            
+            const comprasContainer = document.getElementById('dashboard-compras');
+            if (compras && compras.length > 0) {
+                comprasContainer.innerHTML = compras.map(c => `
+                    <div class="flex items-center justify-between p-2 bg-dark-800 rounded-lg">
+                        <span class="text-sm truncate">${escapeHtml(c.item)}</span>
+                        <span class="text-xs px-2 py-0.5 rounded ${getUrgenciaClass(c.urgencia)}">${c.urgencia}</span>
+                    </div>
+                `).join('');
+            } else {
+                comprasContainer.innerHTML = '<p class="text-gray-500 text-sm">Lista de compras vazia</p>';
+            }
+            
+            // Carrega assinaturas a vencer nos próximos 7 dias
+            const hoje = new Date();
+            const diaAtual = hoje.getDate();
+            
+            const { data: assinaturas } = await supabase
+                .from('assinaturas')
+                .select('*')
+                .eq('user_id', currentUser.id)
+                .eq('status', 'a vencer');
+            
+            const assContainer = document.getElementById('dashboard-assinaturas');
+            const proximas = (assinaturas || []).filter(a => {
+                const diff = a.dia_vencimento - diaAtual;
+                return diff >= 0 && diff <= 7;
+            });
+            
+            if (proximas.length > 0) {
+                assContainer.innerHTML = proximas.map(a => `
+                    <div class="flex items-center justify-between p-2 bg-dark-800 rounded-lg">
+                        <span class="text-sm truncate">${escapeHtml(a.nome)}</span>
+                        <span class="text-xs text-gold">Dia ${a.dia_vencimento}</span>
+                    </div>
+                `).join('');
+            } else {
+                assContainer.innerHTML = '<p class="text-gray-500 text-sm">Nenhuma assinatura próxima</p>';
+            }
+            
+            // Estatísticas
+            const { count: objCount } = await supabase
+                .from('objetivos')
+                .select('*', { count: 'exact', head: true })
+                .eq('user_id', currentUser.id)
+                .eq('status', 'pendente');
+            
+            const { count: comprasCount } = await supabase
+                .from('compras')
+                .select('*', { count: 'exact', head: true })
+                .eq('user_id', currentUser.id)
+                .eq('comprado', false);
+            
+            const { data: allAss } = await supabase
+                .from('assinaturas')
+                .select('valor')
+                .eq('user_id', currentUser.id);
+            
+            const { data: allObj } = await supabase
+                .from('objetivos')
+                .select('valor_estimado')
+                .eq('user_id', currentUser.id)
+                .eq('status', 'pendente');
+            
+            const totalAss = (allAss || []).reduce((sum, a) => sum + (parseFloat(a.valor) || 0), 0);
+            const totalInv = (allObj || []).reduce((sum, o) => sum + (parseFloat(o.valor_estimado) || 0), 0);
+            
+            document.getElementById('stat-objetivos').textContent = objCount || 0;
+            document.getElementById('stat-compras').textContent = comprasCount || 0;
+            document.getElementById('stat-assinaturas').textContent = formatCurrency(totalAss);
+            document.getElementById('stat-investimento').textContent = formatCurrency(totalInv);
+        }
+        
+        // ============ OBJETIVOS ============
+        
+        let currentObjetivoFilter = 'todos';
+        
+        async function loadObjetivos() {
+            if (!supabase || !currentUser) return;
+            
+            let query = supabase
+                .from('objetivos')
+                .select('*')
+                .eq('user_id', currentUser.id)
+                .order('data_limite', { ascending: true });
+            
+            if (currentObjetivoFilter !== 'todos') {
+                query = query.eq('status', currentObjetivoFilter);
+            }
+            
+            const { data, error } = await query;
+            
+            const container = document.getElementById('objetivos-list');
+            
+            if (error) {
+                container.innerHTML = '<p class="text-red-400">Erro ao carregar objetivos</p>';
+                return;
+            }
+            
+            if (!data || data.length === 0) {
+                container.innerHTML = '<p class="text-gray-500">Nenhum objetivo encontrado</p>';
+                return;
+            }
+            
+            container.innerHTML = data.map(obj => `
+                <div class="bg-dark-700 rounded-xl p-5 card-hover ${obj.status === 'concluido' ? 'opacity-60' : ''}">
+                    <div class="flex items-start justify-between">
+                        <div class="flex-1">
+                            <div class="flex items-center gap-2 mb-2">
+                                <span class="text-xs px-2 py-0.5 rounded ${obj.tipo === 'compra' ? 'bg-blue-500/20 text-blue-400' : 'bg-orange-500/20 text-orange-400'}">
+                                    ${obj.tipo === 'compra' ? '🛍️ Compra' : '🔧 Manutenção'}
+                                </span>
+                                <span class="text-xs px-2 py-0.5 rounded ${obj.status === 'concluido' ? 'bg-green-500/20 text-green-400' : 'bg-yellow-500/20 text-yellow-400'}">
+                                    ${obj.status === 'concluido' ? '✓ Concluído' : '⏳ Pendente'}
+                                </span>
+                            </div>
+                            <h4 class="font-semibold text-white mb-1">${escapeHtml(obj.titulo)}</h4>
+                            ${obj.descricao ? `<p class="text-sm text-gray-400 mb-2">${escapeHtml(obj.descricao)}</p>` : ''}
+                            <div class="flex items-center gap-4 text-sm text-gray-500">
+                                ${obj.valor_estimado ? `<span>💰 ${formatCurrency(obj.valor_estimado)}</span>` : ''}
+                                ${obj.data_limite ? `<span>📅 ${formatDate(obj.data_limite)}</span>` : ''}
+                            </div>
+                        </div>
+                        <div class="flex gap-2 ml-4">
+                            ${obj.status !== 'concluido' ? `
+                                <button onclick="marcarObjetivoConcluido('${obj.id}')" class="p-2 rounded-lg bg-green-500/20 text-green-400 hover:bg-green-500/30" title="Concluir">
+                                    ✓
+                                </button>
+                            ` : ''}
+                            <button onclick="editObjetivo('${obj.id}')" class="p-2 rounded-lg bg-dark-600 text-gray-400 hover:text-gold" title="Editar">
+                                ✏️
+                            </button>
+                            <button onclick="deleteObjetivo('${obj.id}')" class="p-2 rounded-lg bg-dark-600 text-gray-400 hover:text-red-400" title="Excluir">
+                                🗑️
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function filterObjetivos(filter) {
+            currentObjetivoFilter = filter;
+            
+            document.querySelectorAll('.filter-btn-obj').forEach(btn => {
+                btn.classList.remove('bg-gold', 'text-dark-900');
+                btn.classList.add('bg-dark-600', 'text-gray-300');
+            });
+            
+            event.target.classList.remove('bg-dark-600', 'text-gray-300');
+            event.target.classList.add('bg-gold', 'text-dark-900');
+            
+            loadObjetivos();
+        }
+        
+        async function saveObjetivo(e) {
+            e.preventDefault();
+            
+            const id = document.getElementById('objetivo-id').value;
+            const titulo = document.getElementById('objetivo-titulo').value.trim();
+            const tipo = document.getElementById('objetivo-tipo').value;
+            const valor = document.getElementById('objetivo-valor').value;
+            const data = document.getElementById('objetivo-data').value;
+            const descricao = document.getElementById('objetivo-descricao').value.trim();
+            
+            if (!titulo) {
+                showToast('Preencha o título', 'error');
+                return;
+            }
+            
+            const objetivoData = {
+                user_id: currentUser.id,
+                titulo,
+                tipo,
+                valor_estimado: valor || null,
+                data_limite: data || null,
+                descricao: descricao || null,
+                status: 'pendente'
+            };
+            
+            let result;
+            if (id) {
+                result = await supabase.from('objetivos').update(objetivoData).eq('id', id);
+            } else {
+                result = await supabase.from('objetivos').insert([objetivoData]);
+            }
+            
+            if (result.error) {
+                showToast('Erro ao salvar: ' + result.error.message, 'error');
+                return;
+            }
+            
+            closeModal('objetivo');
+            loadObjetivos();
+            showToast(id ? 'Objetivo atualizado!' : 'Objetivo criado!');
+        }
+        
+        async function editObjetivo(id) {
+            const { data } = await supabase.from('objetivos').select('*').eq('id', id).single();
+            
+            if (data) {
+                document.getElementById('objetivo-id').value = data.id;
+                document.getElementById('objetivo-titulo').value = data.titulo;
+                document.getElementById('objetivo-tipo').value = data.tipo;
+                document.getElementById('objetivo-valor').value = data.valor_estimado || '';
+                document.getElementById('objetivo-data').value = data.data_limite || '';
+                document.getElementById('objetivo-descricao').value = data.descricao || '';
+                document.getElementById('modal-objetivo-title').textContent = 'Editar Objetivo';
+                openModal('objetivo');
+            }
+        }
+        
+        async function deleteObjetivo(id) {
+            if (!confirm('Deseja excluir este objetivo?')) return;
+            
+            const { error } = await supabase.from('objetivos').delete().eq('id', id);
+            
+            if (error) {
+                showToast('Erro ao excluir', 'error');
+                return;
+            }
+            
+            loadObjetivos();
+            showToast('Objetivo excluído');
+        }
+        
+        async function marcarObjetivoConcluido(id) {
+            const { error } = await supabase
+                .from('objetivos')
+                .update({ status: 'concluido' })
+                .eq('id', id);
+            
+            if (error) {
+                showToast('Erro ao atualizar', 'error');
+                return;
+            }
+            
+            loadObjetivos();
+            showToast('Objetivo concluído! 🎉');
+        }
+        
+        // ============ LISTA DE COMPRAS ============
+        
+        let currentCompraFilter = 'todos';
+        
+        async function loadCompras() {
+            if (!supabase || !currentUser) return;
+            
+            let query = supabase
+                .from('compras')
+                .select('*')
+                .eq('user_id', currentUser.id)
+                .order('comprado', { ascending: true })
+                .order('urgencia', { ascending: false });
+            
+            if (currentCompraFilter !== 'todos') {
+                query = query.eq('categoria', currentCompraFilter);
+            }
+            
+            const { data, error } = await query;
+            
+            const container = document.getElementById('compras-list');
+            
+            if (error) {
+                container.innerHTML = '<p class="text-red-400">Erro ao carregar lista</p>';
+                return;
+            }
+            
+            if (!data || data.length === 0) {
+                container.innerHTML = '<p class="text-gray-500">Lista vazia. Adicione itens!</p>';
+                return;
+            }
+            
+            container.innerHTML = data.map(c => `
+                <div class="bg-dark-700 rounded-xl p-4 card-hover flex items-center gap-4 ${c.comprado ? 'opacity-50' : ''}">
+                    <button onclick="toggleComprado('${c.id}', ${!c.comprado})" 
+                        class="w-6 h-6 rounded-full border-2 flex items-center justify-center ${c.comprado ? 'bg-green-500 border-green-500 text-white' : 'border-gray-500'}">
+                        ${c.comprado ? '✓' : ''}
+                    </button>
+                    <div class="flex-1">
+                        <p class="font-medium text-white ${c.comprado ? 'line-through' : ''}">${escapeHtml(c.item)}</p>
+                        <div class="flex items-center gap-2 mt-1">
+                            <span class="text-xs px-2 py-0.5 rounded bg-dark-600 text-gray-400">${c.categoria}</span>
+                            <span class="text-xs text-gray-500">Qtd: ${c.quantidade}</span>
+                        </div>
+                    </div>
+                    <span class="text-xs px-2 py-1 rounded ${getUrgenciaClass(c.urgencia)}">${c.urgencia}</span>
+                    <button onclick="deleteCompra('${c.id}')" class="p-2 text-gray-500 hover:text-red-400">🗑️</button>
+                </div>
+            `).join('');
+        }
+        
+        function filterCompras(filter) {
+            currentCompraFilter = filter;
+            
+            document.querySelectorAll('.filter-btn-compra').forEach(btn => {
+                btn.classList.remove('bg-gold', 'text-dark-900');
+                btn.classList.add('bg-dark-600', 'text-gray-300');
+            });
+            
+            event.target.classList.remove('bg-dark-600', 'text-gray-300');
+            event.target.classList.add('bg-gold', 'text-dark-900');
+            
+            loadCompras();
+        }
+        
+        async function saveCompra(e) {
+            e.preventDefault();
+            
+            const id = document.getElementById('compra-id').value;
+            const item = document.getElementById('compra-item').value.trim();
+            const categoria = document.getElementById('compra-categoria').value;
+            const quantidade = document.getElementById('compra-quantidade').value || 1;
+            const urgencia = document.getElementById('compra-urgencia').value;
+            
+            if (!item) {
+                showToast('Preencha o nome do item', 'error');
+                return;
+            }
+            
+            const compraData = {
+                user_id: currentUser.id,
+                item,
+                categoria,
+                quantidade: parseInt(quantidade),
+                urgencia,
+                comprado: false
+            };
+            
+            let result;
+            if (id) {
+                result = await supabase.from('compras').update(compraData).eq('id', id);
+            } else {
+                result = await supabase.from('compras').insert([compraData]);
+            }
+            
+            if (result.error) {
+                showToast('Erro ao salvar: ' + result.error.message, 'error');
+                return;
+            }
+            
+            closeModal('compra');
+            loadCompras();
+            showToast(id ? 'Item atualizado!' : 'Item adicionado!');
+        }
+        
+        async function toggleComprado(id, comprado) {
+            const { error } = await supabase
+                .from('compras')
+                .update({ comprado })
+                .eq('id', id);
+            
+            if (!error) loadCompras();
+        }
+        
+        async function deleteCompra(id) {
+            if (!confirm('Remover este item?')) return;
+            
+            await supabase.from('compras').delete().eq('id', id);
+            loadCompras();
+            showToast('Item removido');
+        }
+        
+        // ============ ASSINATURAS ============
+        
+        async function loadAssinaturas() {
+            if (!supabase || !currentUser) return;
+            
+            const { data, error } = await supabase
+                .from('assinaturas')
+                .select('*')
+                .eq('user_id', currentUser.id)
+                .order('dia_vencimento', { ascending: true });
+            
+            const container = document.getElementById('assinaturas-list');
+            
+            if (error) {
+                container.innerHTML = '<p class="text-red-400">Erro ao carregar assinaturas</p>';
+                return;
+            }
+            
+            if (!data || data.length === 0) {
+                container.innerHTML = '<p class="text-gray-500">Nenhuma assinatura cadastrada</p>';
+                document.getElementById('total-assinaturas').textContent = 'R$ 0,00';
+                return;
+            }
+            
+            const total = data.reduce((sum, a) => sum + (parseFloat(a.valor) || 0), 0);
+            document.getElementById('total-assinaturas').textContent = formatCurrency(total);
+            
+            container.innerHTML = data.map(a => `
+                <div class="bg-dark-700 rounded-xl p-5 card-hover">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h4 class="font-semibold text-white mb-1">${escapeHtml(a.nome)}</h4>
+                            <div class="flex items-center gap-3 text-sm text-gray-500">
+                                ${a.categoria ? `<span>📁 ${escapeHtml(a.categoria)}</span>` : ''}
+                                <span>📅 Dia ${a.dia_vencimento}</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <div class="text-right">
+                                <p class="text-xl font-bold text-gold">${formatCurrency(a.valor)}</p>
+                                <span class="text-xs px-2 py-0.5 rounded ${a.status === 'pago' ? 'bg-green-500/20 text-green-400' : 'bg-yellow-500/20 text-yellow-400'}">
+                                    ${a.status === 'pago' ? '✓ Pago' : '⏳ A vencer'}
+                                </span>
+                            </div>
+                            <div class="flex flex-col gap-1">
+                                ${a.status !== 'pago' ? `
+                                    <button onclick="marcarAssinaturaPaga('${a.id}')" class="p-2 rounded-lg bg-green-500/20 text-green-400 hover:bg-green-500/30 text-sm" title="Marcar como pago">
+                                        💳
+                                    </button>
+                                ` : `
+                                    <button onclick="marcarAssinaturaAVencer('${a.id}')" class="p-2 rounded-lg bg-yellow-500/20 text-yellow-400 hover:bg-yellow-500/30 text-sm" title="Marcar a vencer">
+                                        ↩️
+                                    </button>
+                                `}
+                                <button onclick="editAssinatura('${a.id}')" class="p-2 rounded-lg bg-dark-600 text-gray-400 hover:text-gold text-sm" title="Editar">
+                                    ✏️
+                                </button>
+                                <button onclick="deleteAssinatura('${a.id}')" class="p-2 rounded-lg bg-dark-600 text-gray-400 hover:text-red-400 text-sm" title="Excluir">
+                                    🗑️
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        async function saveAssinatura(e) {
+            e.preventDefault();
+            
+            const id = document.getElementById('assinatura-id').value;
+            const nome = document.getElementById('assinatura-nome').value.trim();
+            const valor = document.getElementById('assinatura-valor').value;
+            const dia = document.getElementById('assinatura-dia').value;
+            const categoria = document.getElementById('assinatura-categoria').value.trim();
+            
+            if (!nome || !valor || !dia) {
+                showToast('Preencha os campos obrigatórios', 'error');
+                return;
+            }
+            
+            const assinaturaData = {
+                user_id: currentUser.id,
+                nome,
+                valor: parseFloat(valor),
+                dia_vencimento: parseInt(dia),
+                categoria: categoria || null,
+                status: 'a vencer'
+            };
+            
+            let result;
+            if (id) {
+                result = await supabase.from('assinaturas').update(assinaturaData).eq('id', id);
+            } else {
+                result = await supabase.from('assinaturas').insert([assinaturaData]);
+            }
+            
+            if (result.error) {
+                showToast('Erro ao salvar: ' + result.error.message, 'error');
+                return;
+            }
+            
+            closeModal('assinatura');
+            loadAssinaturas();
+            showToast(id ? 'Assinatura atualizada!' : 'Assinatura criada!');
+        }
+        
+        async function editAssinatura(id) {
+            const { data } = await supabase.from('assinaturas').select('*').eq('id', id).single();
+            
+            if (data) {
+                document.getElementById('assinatura-id').value = data.id;
+                document.getElementById('assinatura-nome').value = data.nome;
+                document.getElementById('assinatura-valor').value = data.valor;
+                document.getElementById('assinatura-dia').value = data.dia_vencimento;
+                document.getElementById('assinatura-categoria').value = data.categoria || '';
+                document.getElementById('modal-assinatura-title').textContent = 'Editar Assinatura';
+                openModal('assinatura');
+            }
+        }
+        
+        async function deleteAssinatura(id) {
+            if (!confirm('Excluir esta assinatura?')) return;
+            
+            await supabase.from('assinaturas').delete().eq('id', id);
+            loadAssinaturas();
+            showToast('Assinatura excluída');
+        }
+        
+        async function marcarAssinaturaPaga(id) {
+            await supabase.from('assinaturas').update({ status: 'pago' }).eq('id', id);
+            loadAssinaturas();
+            showToast('Assinatura marcada como paga!');
+        }
+        
+        async function marcarAssinaturaAVencer(id) {
+            await supabase.from('assinaturas').update({ status: 'a vencer' }).eq('id', id);
+            loadAssinaturas();
+        }
+        
+        // ============ MODAIS ============
+        
+        function openModal(type) {
+            // Limpa formulário
+            if (type === 'objetivo') {
+                document.getElementById('objetivo-id').value = '';
+                document.getElementById('objetivo-titulo').value = '';
+                document.getElementById('objetivo-tipo').value = 'compra';
+                document.getElementById('objetivo-valor').value = '';
+                document.getElementById('objetivo-data').value = '';
+                document.getElementById('objetivo-descricao').value = '';
+                document.getElementById('modal-objetivo-title').textContent = 'Novo Objetivo';
+            } else if (type === 'compra') {
+                document.getElementById('compra-id').value = '';
+                document.getElementById('compra-item').value = '';
+                document.getElementById('compra-categoria').value = 'alimento';
+                document.getElementById('compra-quantidade').value = '1';
+                document.getElementById('compra-urgencia').value = 'baixa';
+                document.getElementById('modal-compra-title').textContent = 'Adicionar Item';
+            } else if (type === 'assinatura') {
+                document.getElementById('assinatura-id').value = '';
+                document.getElementById('assinatura-nome').value = '';
+                document.getElementById('assinatura-valor').value = '';
+                document.getElementById('assinatura-dia').value = '';
+                document.getElementById('assinatura-categoria').value = '';
+                document.getElementById('modal-assinatura-title').textContent = 'Nova Assinatura';
+            }
+            
+            document.getElementById(`modal-${type}`).classList.remove('hidden');
+        }
+        
+        function closeModal(type) {
+            document.getElementById(`modal-${type}`).classList.add('hidden');
+        }
+        
+        // Fechar modal clicando fora
+        document.querySelectorAll('[id^="modal-"]').forEach(modal => {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.classList.add('hidden');
+                }
+            });
+        });
+        
+        // ============ UTILITÁRIOS ============
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        function formatCurrency(value) {
+            return new Intl.NumberFormat('pt-BR', {
+                style: 'currency',
+                currency: 'BRL'
+            }).format(value || 0);
+        }
+        
+        function formatDate(dateStr) {
+            if (!dateStr) return '';
+            const date = new Date(dateStr + 'T00:00:00');
+            return date.toLocaleDateString('pt-BR');
+        }
+        
+        function getUrgenciaClass(urgencia) {
+            switch(urgencia) {
+                case 'alta': return 'bg-red-500/20 text-red-400';
+                case 'media': return 'bg-yellow-500/20 text-yellow-400';
+                default: return 'bg-green-500/20 text-green-400';
+            }
+        }
+        
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-message');
+            
+            toastMsg.textContent = message;
+            toast.classList.remove('hidden');
+            toast.classList.add('fade-in');
+            
+            if (type === 'error') {
+                toast.classList.add('border-red-500/30');
+                toast.classList.remove('border-gold/30');
+            } else {
+                toast.classList.remove('border-red-500/30');
+                toast.classList.add('border-gold/30');
+            }
+            
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+        
+        // ============ INICIALIZAÇÃO ============
+        
+        // Inicializa quando a página carrega
+        document.addEventListener('DOMContentLoaded', initSupabase);
+    </script>
+</body>
+</html>
